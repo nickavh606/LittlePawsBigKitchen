@@ -1,0 +1,43 @@
+using UnityEngine;
+
+public class BotonCocina3D : MonoBehaviour
+{
+    private bool jugadorCerca = false;
+    public AudioSource cookingAudio;
+    public bool correctBoton = false;
+
+    void Update()
+    {
+        if (jugadorCerca && Input.GetKeyDown(KeyCode.E) && GameManager.Instance != null)
+        {
+            if (correctBoton)
+            {
+                if (GameManager.Instance.ingsRecloectados.Count < 3)
+                {
+                    Debug.Log("faltan ingredientes");
+                    return;
+                }
+
+                Debug.Log("presionasteparacocinar");
+                GameManager.Instance.PresionarBotonCocinar();
+
+                if (cookingAudio != null)
+                {
+                    cookingAudio.Play();
+                }
+            }
+        }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Player")) jugadorCerca = true;
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Player")) jugadorCerca = false;
+    }
+}
+
+//Pucharle cuando ya esté todo y tener la secuencia
