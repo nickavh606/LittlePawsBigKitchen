@@ -3,64 +3,227 @@ using UnityEngine;
 public class PlayerMovement : MonoBehaviour
 {
     private CharacterController characterController;
-    public new Transform camera;
-    public float speed = 4;
-    public float gravity = -9.8f;
-    public float jumpForce = 5f; 
+    public Transform camera;
 
-    private float verticalVelocity; 
+    [Header("Animación")]
+    public Animator animator;
+
+    [Header("Movimiento Base")]
+    public float baseSpeed = 4f;
+    public float sprintMultiplier = 1.6f;
+    public float gravity = -9.8f;
+    public float jumpForce = 5f;
+    private float verticalVelocity;
+
+    [Header("Modificadores de Velocidad")]
+    public float carrySpeedMultiplier = 0.6f;
+    public float stickySpeedMultiplier = 0.4f;
+    public float pushPullSpeedMultiplier = 0.5f;
+
+    [Header("Trepar")]
+    public float climbSpeed = 3f;
+    private bool isClimbing = false;
+
+    [Header("Audio")]
+    public AudioSource movementAudioSource;
+    public AudioClip walkClip;
+    public AudioClip runClip;
+    public AudioClip jumpClip;
+    public AudioClip pushClip;
+    public AudioClip damageClip;
+    public AudioClip idleClip;
+
+    [HideInInspector] public bool isCarrying = false;
+    [HideInInspector] public bool isPushingOrPulling = false;
+    private bool isOnSticky = false;
 
     void Start()
     {
         characterController = GetComponent<CharacterController>();
+        if (animator == null) animator = GetComponentInChildren<Animator>();
     }
 
     void Update()
     {
-        float hor = Input.GetAxis("Horizontal");
-        float ver = Input.GetAxis("Vertical");
-        Vector3 movement = Vector3.zero;
+        float hor = Input.GetAxisRaw("Horizontal");
+        float ver = Input.GetAxisRaw("Vertical");
+        bool jumpPressed = Input.GetButtonDown("Jump");
 
-       
-        if (hor != 0 || ver != 0)
+        float currentSpeed = baseSpeed;
+        bool isRunning = Input.GetKey(KeyCode.LeftShift) && !isCarrying && !isPushingOrPulling && !isClimbing && (hor != 0 || ver != 0);
+
+        if (isRunning)
         {
-            Vector3 forward = camera.forward;
-            forward.y = 0;
-            forward.Normalize();
+            currentSpeed *= sprintMultiplier;
+        }
 
+        if (isCarrying) currentSpeed *= carrySpeedMultiplier;
+        if (isOnSticky) currentSpeed *= stickySpeedMultiplier;
+        if (isPushingOrPulling) currentSpeed *= pushPullSpeedMultiplier;
+
+        // --- MODO TREPAR ---
+        if (isClimbing)
+        {
             Vector3 right = camera.right;
             right.y = 0;
             right.Normalize();
 
-            Vector3 direction = forward * ver + right * hor;
-            direction.Normalize();
-            movement = direction * speed;
+            Vector3 finalClimb = (right * hor * currentSpeed) + (Vector3.up * ver * climbSpeed);
+            characterController.Move(finalClimb * Time.deltaTime);
+            UpdateAnimator(finalClimb);
+            UpdateMovementAudio(hor != 0 || ver != 0, false);
 
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 0.2f);
+            if (jumpPressed)
+            {
+                isClimbing = false;
+                verticalVelocity = jumpForce;
+                PlayOneShotClip(jumpClip);
+                if (animator != null) animator.SetTrigger("Jump");
+            }
+            return;
         }
 
-       
+        if (isPushingOrPulling && !isCarrying)
+        {
+            if (characterController.isGrounded && verticalVelocity < 0) verticalVelocity = -2f;
+            verticalVelocity += gravity * Time.deltaTime;
+            characterController.Move(new Vector3(0f, verticalVelocity, 0f) * Time.deltaTime);
+
+            float pushSpeed = (Mathf.Abs(hor) > 0.01f || Mathf.Abs(ver) > 0.01f) ? currentSpeed : 0f;
+            UpdateAnimator(new Vector3(pushSpeed, 0f, 0f));
+            UpdateMovementAudio(pushSpeed > 0.01f, false);
+            return;
+        }
+
+     
+        Vector3 movement = Vector3.zero;
+
+        if (hor != 0 || ver != 0)
+        {
+            Transform cam = camera != null ? camera : Camera.main?.transform;
+            if (cam != null)
+            {
+                Vector3 forward = cam.forward;
+                forward.y = 0;
+                forward.Normalize();
+
+                Vector3 right = cam.right;
+                right.y = 0;
+                right.Normalize();
+
+                Vector3 direction = forward * ver + right * hor;
+                direction.Normalize();
+                movement = direction * currentSpeed;
+
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), 0.2f);
+            }
+        }
+
         if (characterController.isGrounded)
         {
-            if (verticalVelocity < 0)
-            {
-                verticalVelocity = -2f;
-            }
+            if (verticalVelocity < 0) verticalVelocity = -2f;
 
-          
-            if (Input.GetButtonDown("Jump"))
+            if (jumpPressed)
             {
                 verticalVelocity = jumpForce;
+                PlayOneShotClip(jumpClip);
+                if (animator != null) animator.SetTrigger("Jump");
             }
         }
 
-       
         verticalVelocity += gravity * Time.deltaTime;
-
-       
         movement.y = verticalVelocity;
 
-    
         characterController.Move(movement * Time.deltaTime);
+        UpdateAnimator(movement);
+        UpdateMovementAudio((hor != 0 || ver != 0) && characterController.isGrounded, isRunning);
+    }
+
+    private void UpdateMovementAudio(bool isMoving, bool isRunning)
+    {
+        if (movementAudioSource == null) return;
+
+        AudioClip desiredClip = null;
+        if (isPushingOrPulling && !isCarrying && isMoving)
+        {
+            desiredClip = pushClip != null ? pushClip : walkClip;
+        }
+        else if (isMoving)
+        {
+            desiredClip = isRunning && runClip != null ? runClip : walkClip;
+        }
+        else if (characterController.isGrounded)
+        {
+            desiredClip = idleClip;
+        }
+
+        if (desiredClip == null) return;
+
+        if (movementAudioSource.clip != desiredClip || !movementAudioSource.isPlaying)
+        {
+            movementAudioSource.clip = desiredClip;
+            movementAudioSource.loop = true;
+            movementAudioSource.Play();
+        }
+    }
+
+    private void PlayOneShotClip(AudioClip clip)
+    {
+        if (movementAudioSource != null && clip != null)
+        {
+            movementAudioSource.PlayOneShot(clip);
+        }
+    }
+
+    private void UpdateAnimator(Vector3 moveVec)
+    {
+        if (animator == null) return;
+
+        float horizontalSpeed = new Vector3(moveVec.x, 0f, moveVec.z).magnitude;
+        float finalAnimSpeed = isClimbing ? moveVec.magnitude : horizontalSpeed;
+
+        animator.SetFloat("Speed", finalAnimSpeed);
+        animator.SetFloat("VerticalVelocity", verticalVelocity);
+        animator.SetBool("IsGrounded", characterController.isGrounded);
+        animator.SetBool("IsClimbing", isClimbing);
+        animator.SetBool("IsPushing", isPushingOrPulling && !isCarrying);
+        animator.SetBool("IsCarrying", isCarrying);
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("trepable"))
+        {
+            isClimbing = true;
+            verticalVelocity = 0f;
+            Debug.Log("Entró a trepable: " + other.name);
+        }
+        if (other.CompareTag("pegajoso"))
+        {
+            isOnSticky = true;
+        }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("trepable"))
+        {
+            isClimbing = false;
+            Debug.Log("Salió de trepable: " + other.name);
+        }
+        if (other.CompareTag("pegajoso"))
+        {
+            isOnSticky = false;
+        }
+    }
+
+    public void TriggerDamage()
+    {
+        PlayOneShotClip(damageClip);
+        if (animator != null)
+        {
+            animator.ResetTrigger("Damage");
+            animator.SetTrigger("Damage");
+        }
     }
 }
