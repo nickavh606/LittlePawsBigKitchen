@@ -1,0 +1,32 @@
+using Unity.VisualScripting;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class IngCheck : MonoBehaviour
+{
+    
+     public Image ingImage; 
+    public GameObject check; 
+
+    public string nombre; 
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    
+    public void Check()
+    {
+        check.SetActive(true); 
+    }
+
+    public void UnCheck()
+    {
+        check.SetActive(false); 
+    }
+
+    public void SetCheckImgage(Sprite sprite, string name)
+    {
+        ingImage.sprite= sprite; 
+        nombre= name; 
+        UnCheck(); 
+        
+    }
+    
+}
