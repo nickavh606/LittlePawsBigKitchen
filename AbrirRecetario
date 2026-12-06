@@ -1,0 +1,24 @@
+using UnityEngine;
+
+public class TogglePanelUI : MonoBehaviour
+{
+    public GameObject panelUI;
+    private bool isOpen = false;
+
+    void Start()
+    {
+        if (panelUI != null)
+        {
+            panelUI.SetActive(false);
+        }
+    }
+
+    void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Q))
+        {
+            isOpen = !isOpen;
+            panelUI.SetActive(isOpen);
+        }
+    }
+}
