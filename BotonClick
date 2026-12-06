@@ -1,0 +1,32 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+[RequireComponent(typeof(Button))]
+public class BotonClick : MonoBehaviour
+{
+    [Header("Audio de Click")]
+    public AudioClip sonidoClick;
+
+    private Button boton;
+
+    void Start()
+    {
+        boton = GetComponent<Button>();
+        boton.onClick.AddListener(ReproducirSonidoClick);
+    }
+
+    void ReproducirSonidoClick()
+    {
+        if (sonidoClick != null)
+        {
+           
+            GameObject audioTemp = new GameObject("TempAudioClick");
+            AudioSource source = audioTemp.AddComponent<AudioSource>();
+            source.clip = sonidoClick;
+            source.Play();
+            Destroy(audioTemp, sonidoClick.length);
+        }
+    }
+}
+
+//Sonido del boton al darle click jiji
