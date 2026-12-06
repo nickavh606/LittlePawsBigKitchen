@@ -1,0 +1,65 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public class SelectorNivel : MonoBehaviour
+{
+    public string nombreEscenaJuego = "Juego";
+    public Button[] botonesNiveles; // 0 Sandwich, 1 Toast, 2 Ensalada, 3 Pizza, 4 Pastel
+
+    private const string KEY_DESBLOQUEADO = "NivelMaximoDesbloqueado";
+    private bool cargandoEscena = false;
+
+    void Start()
+    {
+        int maxDesbloqueado = PlayerPrefs.GetInt(KEY_DESBLOQUEADO, 0);
+
+        if (botonesNiveles != null)
+        {
+            for (int i = 0; i < botonesNiveles.Length; i++)
+            {
+                if (botonesNiveles[i] != null)
+                {
+                    botonesNiveles[i].interactable = (i <= maxDesbloqueado);
+                }
+            }
+        }
+    }
+
+    public void SeleccionarNivel(int indexReceta)
+    {
+        if (cargandoEscena) return;
+
+        int maxDesbloqueado = PlayerPrefs.GetInt(KEY_DESBLOQUEADO, 0);
+        if (indexReceta > maxDesbloqueado)
+        {
+            Debug.Log("Nivel bloqueado.");
+            return;
+        }
+
+        cargandoEscena = true;
+
+        if (botonesNiveles != null)
+        {
+            for (int i = 0; i < botonesNiveles.Length; i++)
+            {
+                if (botonesNiveles[i] != null) botonesNiveles[i].interactable = false;
+            }
+        }
+
+        PlayerPrefs.SetInt("RecetaSeleccionada", indexReceta);
+        PlayerPrefs.Save();
+        SceneManager.LoadScene(nombreEscenaJuego);
+    }
+
+    public static void DesbloquearSiguienteNivel(int recetaActual)
+    {
+        int siguiente = recetaActual + 1;
+        int maxActual = PlayerPrefs.GetInt(KEY_DESBLOQUEADO, 0);
+        if (siguiente > maxActual && siguiente <= 4)
+        {
+            PlayerPrefs.SetInt(KEY_DESBLOQUEADO, siguiente);
+            PlayerPrefs.Save();
+        }
+    }
+}
