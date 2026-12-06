@@ -1,0 +1,98 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine.UI;
+using UnityEngine;
+
+public class Platillo : MonoBehaviour
+{
+    public string nombre;
+    public Sprite[] iconoCookZone = new Sprite[3]; // 0 sarten, 1 bowl, 2 horno
+    public Cooking[] cookZones = new Cooking[3];
+    public SpriteRenderer[] rendererHumos = new SpriteRenderer[3];
+    public Sprite spriteZone;
+    public Sprite spritePlatillo;
+    public Cooking cookZone;
+    public BotonCocina3D botonParaCocinar;
+    public SpriteRenderer rendererHumo;
+    public BotonCocina3D[] botonCocinar = new BotonCocina3D[3];
+    public Sprite[] platilloFinal = new Sprite[5];
+
+    void Start()
+    {
+
+    }
+
+    void Update()
+    {
+
+    }
+
+    public void setPlatillo(int nom)
+    {
+        for (int i = 0; i < cookZones.Length; i++)
+        {
+            if (cookZones[i] != null) cookZones[i].correctCookZone = false;
+        }
+
+        for (int i = 0; i < botonCocinar.Length; i++)
+        {
+            if (botonCocinar[i] != null)
+            {
+                botonCocinar[i].correctBoton = false;
+                botonCocinar[i].gameObject.SetActive(false);
+            }
+        }
+
+        switch (nom)
+        {
+            case 0:
+                nombre = "Sandwich";
+                cookZone = cookZones[0];
+                spriteZone = iconoCookZone[0];
+                rendererHumo = rendererHumos[0];
+                spritePlatillo = platilloFinal[0];
+                botonParaCocinar = botonCocinar[0];
+                break;
+            case 1:
+                nombre = "Toast";
+                cookZone = cookZones[0];
+                spriteZone = iconoCookZone[0];
+                rendererHumo = rendererHumos[0];
+                spritePlatillo = platilloFinal[1];
+                botonParaCocinar = botonCocinar[0];
+                break;
+            case 2:
+                nombre = "Ensalada";
+                cookZone = cookZones[1];
+                spriteZone = iconoCookZone[1];
+                rendererHumo = rendererHumos[1];
+                spritePlatillo = platilloFinal[2];
+                botonParaCocinar = botonCocinar[1];
+                break;
+            case 3:
+                nombre = "Pizza";
+                cookZone = cookZones[2];
+                spriteZone = iconoCookZone[2];
+                rendererHumo = rendererHumos[2];
+                spritePlatillo = platilloFinal[3];
+                botonParaCocinar = botonCocinar[2];
+                break;
+            case 4:
+                nombre = "Pastel";
+                cookZone = cookZones[2];
+                spriteZone = iconoCookZone[2];
+                rendererHumo = rendererHumos[2];
+                spritePlatillo = platilloFinal[4];
+                botonParaCocinar = botonCocinar[2];
+                break;
+        }
+
+        if (cookZone != null) cookZone.correctCookZone = true;
+
+        if (botonParaCocinar != null)
+        {
+            botonParaCocinar.correctBoton = true;
+            botonParaCocinar.gameObject.SetActive(true);
+        }
+    }
+}
