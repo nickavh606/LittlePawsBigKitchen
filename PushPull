@@ -1,0 +1,238 @@
+using UnityEngine;
+
+public class PushPullObject : MonoBehaviour
+{
+    [Header("Detección y Separación")]
+    public float engageDistance = 0.85f;       
+     public float releaseDistance = 1.15f;    
+    public float interactHeight = 0.5f;
+
+    [Header("Cámara y Empuje")]
+    public Transform cameraTransform;
+    [Range(0f, 0.8f)]
+    public float pushAlignmentThreshold = 0.2f; 
+    private GameObject currentMovable = null;
+    private Rigidbody movableRb = null;
+    private Collider movableCollider = null;
+    private CharacterController charController = null;
+    private PlayerMovement playerMovement = null;
+
+    void Start()
+    {
+        playerMovement = GetComponent<PlayerMovement>();
+        charController = GetComponent<CharacterController>();
+
+        if (cameraTransform == null)
+        {
+            if (playerMovement != null && playerMovement.camera != null)
+                cameraTransform = playerMovement.camera;
+            else if (Camera.main != null)
+                cameraTransform = Camera.main.transform;
+        }
+    }
+
+    void Update()
+    {
+       
+        if (playerMovement != null && playerMovement.isCarrying)
+        {
+            if (currentMovable != null)
+            {
+                DisengageMovable();
+            }
+            return;
+        }
+
+        if (currentMovable == null)
+        {
+            TryEngageMovable();
+            return;
+        }
+
+        if (movableRb == null || movableCollider == null || !currentMovable.activeInHierarchy)
+        {
+            DisengageMovable();
+            return;
+        }
+
+        Vector3 origin = transform.position + Vector3.up * interactHeight;
+        Vector3 closestPt = movableCollider.ClosestPoint(origin);
+        float dist = GetHorizontalDistance(origin, closestPt);
+
+     
+        if (dist > releaseDistance)
+        {
+            DisengageMovable();
+            return;
+        }
+
+        float hor = Input.GetAxisRaw("Horizontal");
+        float ver = Input.GetAxisRaw("Vertical");
+
+        if (Mathf.Abs(hor) > 0.01f || Mathf.Abs(ver) > 0.01f)
+        {
+            Vector3 moveDir = GetCameraRelativeDirection(hor, ver);
+
+           
+            Vector3 toObject = closestPt - origin;
+            toObject.y = 0f;
+
+    
+            if (toObject.sqrMagnitude < 0.0001f)
+            {
+                toObject = movableCollider.bounds.center - origin;
+                toObject.y = 0f;
+            }
+
+            if (toObject.sqrMagnitude > 0.0001f)
+            {
+                toObject.Normalize();
+                float alignment = Vector3.Dot(moveDir, toObject);
+
+              
+                if (alignment > pushAlignmentThreshold)
+                {
+                    if (playerMovement != null) playerMovement.isPushingOrPulling = true;
+
+                    float speed = (playerMovement != null)
+                        ? playerMovement.baseSpeed * playerMovement.pushPullSpeedMultiplier
+                        : 2f;
+
+                    Vector3 step = moveDir * speed * Time.deltaTime;
+
+                
+                    movableRb.isKinematic = false;
+                    movableRb.useGravity = true;
+                    movableRb.WakeUp();
+                    movableRb.transform.position += step;
+
+                    if (charController != null)
+                    {
+                        charController.Move(step);
+                    }
+                }
+                else
+                {
+                   
+                    if (playerMovement != null) playerMovement.isPushingOrPulling = false;
+                }
+            }
+        }
+        else
+        {
+            if (playerMovement != null) playerMovement.isPushingOrPulling = false;
+        }
+    }
+
+    private float GetHorizontalDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f;
+        b.y = 0f;
+        return Vector3.Distance(a, b);
+    }
+
+    private Vector3 GetCameraRelativeDirection(float hor, float ver)
+    {
+        Transform cam = cameraTransform != null ? cameraTransform : Camera.main?.transform;
+        if (cam == null)
+        {
+            return new Vector3(hor, 0f, ver).normalized;
+        }
+
+        Vector3 forward = cam.forward;
+        forward.y = 0f;
+        forward.Normalize();
+
+        Vector3 right = cam.right;
+        right.y = 0f;
+        right.Normalize();
+
+        Vector3 dir = (forward * ver) + (right * hor);
+        if (dir.sqrMagnitude > 1f) dir.Normalize();
+        return dir;
+    }
+
+    void TryEngageMovable()
+    {
+        Vector3 origin = transform.position + Vector3.up * interactHeight;
+        Collider[] hits = Physics.OverlapSphere(origin, engageDistance, ~0, QueryTriggerInteraction.Ignore);
+
+        Collider bestCol = null;
+        Transform bestMovableTransform = null;
+        float bestDist = float.MaxValue;
+
+        foreach (Collider col in hits)
+        {
+            if (col.transform.root == transform.root) continue;
+
+            Transform movableTr = FindMovableTransform(col.transform);
+            if (movableTr != null)
+            {
+                Vector3 closestPoint = col.ClosestPoint(origin);
+                float d = GetHorizontalDistance(origin, closestPoint);
+                if (d <= engageDistance && d < bestDist)
+                {
+                    bestDist = d;
+                    bestCol = col;
+                    bestMovableTransform = movableTr;
+                }
+            }
+        }
+
+        if (bestMovableTransform != null && bestCol != null)
+        {
+            Rigidbody rb = bestMovableTransform.GetComponent<Rigidbody>();
+            if (rb == null) rb = bestMovableTransform.GetComponentInChildren<Rigidbody>();
+            if (rb == null) rb = bestMovableTransform.GetComponentInParent<Rigidbody>();
+
+            if (rb != null)
+            {
+                currentMovable = rb.gameObject;
+                movableRb = rb;
+                movableCollider = bestCol;
+                movableRb.isKinematic = false;
+                movableRb.useGravity = true;
+            }
+        }
+    }
+
+    private Transform FindMovableTransform(Transform current)
+    {
+        while (current != null)
+        {
+            if (current.CompareTag("movible"))
+            {
+                return current;
+            }
+            current = current.parent;
+        }
+        return null;
+    }
+
+    void DisengageMovable()
+    {
+        currentMovable = null;
+        movableRb = null;
+        movableCollider = null;
+
+        if (playerMovement != null)
+        {
+            playerMovement.isPushingOrPulling = false;
+            if (playerMovement.animator != null)
+            {
+                playerMovement.animator.SetBool("IsPushing", false);
+            }
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 origin = transform.position + Vector3.up * interactHeight;
+
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(origin, engageDistance);
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(origin, releaseDistance);
+    }
+}
