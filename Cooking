@@ -1,0 +1,74 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class Cooking : MonoBehaviour
+{
+    [Header("Audio")]
+    public AudioSource cookingAudioSource;
+    public AudioClip stationLoopClip;     // bzzzz del sartén/bowl en loop
+    public AudioClip ingredientGotClip;   // sonido de cuando consigue un ing
+    public Transform playerTransform;
+    public float maxHearDistance = 8f;
+    public bool correctCookZone= false; 
+
+    private void Start()
+    {
+        if (playerTransform == null)
+        {
+            GameObject p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) playerTransform = p.transform;
+        }
+
+        if (cookingAudioSource != null && stationLoopClip != null)
+        {
+            cookingAudioSource.clip = stationLoopClip;
+            cookingAudioSource.loop = true;
+            cookingAudioSource.volume = 0f;
+            cookingAudioSource.Play();
+        }
+    }
+
+    private void Update()
+    {
+        if (cookingAudioSource == null || stationLoopClip == null || playerTransform == null) return;
+
+        float dist = Vector3.Distance(transform.position, playerTransform.position);
+
+        if (dist <= maxHearDistance)
+        {
+            // Se debería oir más fuerte mientras más cerca estés dentro del rango
+            float factor = 1f - Mathf.Clamp01(dist / maxHearDistance);
+            cookingAudioSource.volume = factor;
+        }
+        else
+        {
+            // Fuera del rango no se escucha, pero el loop sigue corriendo, debería... unu
+            cookingAudioSource.volume = 0f;
+        }
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        
+        if (collision.gameObject.GetComponent<Ingrediente>())
+        {
+            if(correctCookZone){
+            Ingrediente ingDetectado = collision.gameObject.GetComponent<Ingrediente>();
+            Debug.Log("sarten detectó= " + ingDetectado.nombre);
+
+            if (cookingAudioSource != null && ingredientGotClip != null)
+            {
+                cookingAudioSource.PlayOneShot(ingredientGotClip);
+            }
+
+            GameManager.Instance.IngCollectedClase(ingDetectado);
+            ingDetectado.Disable();
+            }
+            else
+            {
+                Debug.Log("Esta no es la zona correcta para cocinar "); 
+            }
+        }
+    }
+}
