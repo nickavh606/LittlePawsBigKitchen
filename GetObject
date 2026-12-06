@@ -2,40 +2,129 @@ using UnityEngine;
 
 public class GetObject : MonoBehaviour
 {
-   public GameObject handPoint;
-   private GameObject pickedObject = null;
+    public GameObject handPoint;
+    public Transform cameraTransform;
+    public Transform playerTransform;
+    public float throwForce = 15f;
 
+    private GameObject pickedObject = null;
+    private GameObject candidateObject = null;
+    private PlayerMovement playerMovement;
+    public int ingredienteActual;
+    public Ingrediente ingredienteActualClase; 
 
-    void Update()
+    void Start()
     {
-        if (pickedObject != null)
+        playerMovement = GetComponentInParent<PlayerMovement>();
+        if (cameraTransform == null && Camera.main != null)
         {
-            if(Input.GetKey("r"))
-            {
-                pickedObject.GetComponent<Rigidbody>().useGravity=true;
-                pickedObject.GetComponent<Rigidbody>().isKinematic=false;
-
-                pickedObject.gameObject.transform.SetParent(null);
-
-                pickedObject = null;
-            }
+            cameraTransform = Camera.main.transform;
+            playerTransform = playerMovement.transform;
         }
     }
 
-    private void OnTriggerStay(Collider other)
+    void Update()
     {
-        if(other.gameObject.CompareTag("Objeto"))
+        if (Input.GetKeyDown(KeyCode.E))
         {
-            if(Input.GetKey("e") && pickedObject == null)
+            if (pickedObject != null)
             {
-                other.GetComponent<Rigidbody>().useGravity=false;
-                other.GetComponent<Rigidbody>().isKinematic=true;
-                other.transform.position = handPoint.transform.position;
-
-                other.gameObject.transform.SetParent(handPoint.gameObject.transform);
-
-                pickedObject=other.gameObject;
+                ReleaseObject(false);
             }
+            else if (candidateObject != null)
+            {
+                GrabObject(candidateObject);
+            }
+        }
+
+        if (pickedObject != null && Input.GetMouseButtonDown(0))
+        {
+            ReleaseObject(true);
+        }
+    }
+
+    
+    void LateUpdate()
+    {
+        if (pickedObject != null && handPoint != null)
+        {
+            pickedObject.transform.position = handPoint.transform.position;
+            pickedObject.transform.rotation = playerMovement != null 
+                ? playerMovement.transform.rotation 
+                : transform.rotation;
+        }
+    }
+
+    private void GrabObject(GameObject obj)
+    {
+        Rigidbody rb = obj.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.useGravity = false;
+           rb.isKinematic = true;
+        }
+
+       
+        pickedObject = obj;
+        candidateObject = null;
+        if (playerMovement != null) playerMovement.isCarrying = true;
+    }
+
+    private void ReleaseObject(bool throwObj)
+    {
+        Rigidbody rb = pickedObject.GetComponent<Rigidbody>();
+
+        if (rb != null)
+        {
+           rb.useGravity = true;
+           rb.isKinematic = false;
+
+            if (throwObj)
+            {
+                Vector3 throwDir = cameraTransform != null ? cameraTransform.forward : transform.forward;
+                rb.AddForce(throwDir * throwForce, ForceMode.Impulse);
+            }
+        }
+
+        pickedObject = null;
+        if (playerMovement != null) playerMovement.isCarrying = false;
+    }
+
+    private bool IsValidTag(Collider other)
+    {
+       
+      /*  return other.CompareTag("Objeto") ||
+               other.CompareTag("objeto1") ||
+               other.CompareTag("objeto2") ||
+               other.CompareTag("objeto3");*/
+
+               if(other.GetComponent<Ingrediente>()){
+                return true; 
+               }
+               else{
+                return false; 
+            
+            
+               }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (IsValidTag(other) && pickedObject == null)
+        {
+            candidateObject = other.gameObject;
+           // ingredienteActual = GameManager.Instance.IndiceDeIngrediente(candidateObject.tag);
+
+            
+        }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.gameObject == candidateObject)
+        {
+            candidateObject = null;
+            ingredienteActual = -1;
         }
     }
 }
