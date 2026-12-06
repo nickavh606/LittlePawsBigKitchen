@@ -1,0 +1,119 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+public class HUD : MonoBehaviour
+{
+    public GameObject[] vidas;
+    public GameObject[] checks;
+
+    [Header("Animación en Escena y Panel Ganar")]
+    public SpriteRenderer puntoAnimacionEscena;
+    public Sprite[] animacionSprites;
+    public float velocidadAnimacion = 0.2f;
+    public Sprite imagenFinal;
+    public float tiempoImagenFinal = 2f;
+    public GameObject panelGanar;
+
+    /*[Header("Panel Incompleto y Sprite por Receta")]
+    public GameObject panelIncompleto;
+    public Image imagenRecetaPanel;      // Image dentro del panel que varía por receta
+    public Sprite[] spritesPorReceta;*/    // Orden: 0 Sandwich, 1 Toast, 2 Ensalada, 3 Pizza, 4 Pastel
+
+    public GameObject PanelChecks;
+     public GameObject Dish;
+    public IngCheck prefabCheck;
+    public PlaceToCoolImg prefabDish;
+
+    [System.NonSerialized]
+    public Dictionary<string, IngCheck> checksCreados = new Dictionary<string, IngCheck>();
+
+    [System.NonSerialized]
+    public Dictionary<string, PlaceToCoolImg> platillosCreados = new Dictionary<string, PlaceToCoolImg>();
+    
+
+    void Start()
+    {
+        for (int i = 0; i < checks.Length; i++)
+        {
+            if (checks[i] != null) checks[i].SetActive(false);
+        }
+
+        if (puntoAnimacionEscena != null) puntoAnimacionEscena.gameObject.SetActive(false);
+        if (panelGanar != null) panelGanar.SetActive(false);
+        //if (panelIncompleto != null) panelIncompleto.SetActive(false);
+    }
+
+
+
+    public void DesactivarVida(int indice)
+    {
+        vidas[indice].SetActive(false);
+    }
+
+    public void CheckIngredient(int indice)
+    {
+        checks[indice].SetActive(true);
+    }
+
+    public void IniciarSecuenciaFinal()
+    {
+        StartCoroutine(SecuenciaCoroutine());
+    }
+
+    public void CrearCheck(string nombre, Sprite sprite)
+    {
+        IngCheck newcheck = Instantiate(prefabCheck, PanelChecks.transform);
+        newcheck.SetCheckImgage(sprite, nombre);
+        checksCreados.Add(nombre, newcheck);
+    }
+
+    public void CrearPlatillo(string nombre, Sprite sprite)
+    {
+        PlaceToCoolImg newDish = Instantiate(prefabDish, Dish.transform);
+        newDish.SetDishImgage(sprite, nombre);
+        platillosCreados.Add(nombre, newDish);
+    }
+
+    public void checkIngrediente(string nombre)
+    {
+        checksCreados[nombre].Check();
+    }
+
+    private IEnumerator SecuenciaCoroutine()
+    {               
+
+        if (puntoAnimacionEscena != null)
+        {
+            puntoAnimacionEscena.gameObject.SetActive(true);
+
+            foreach (Sprite frame in animacionSprites)
+            {
+                puntoAnimacionEscena.sprite = frame;
+                yield return new WaitForSeconds(velocidadAnimacion);
+            }
+
+            if (imagenFinal != null)
+            {
+                puntoAnimacionEscena.sprite = imagenFinal;
+                yield return new WaitForSeconds(tiempoImagenFinal);
+            }
+
+            puntoAnimacionEscena.gameObject.SetActive(false);
+        }
+
+        if (panelGanar != null)
+        {
+            panelGanar.SetActive(true);
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
+
+/*if receta completa == yo feliz;
+  bugs == no;
+  hackers == no;
+  graficos == good padresotes;*/
+}
