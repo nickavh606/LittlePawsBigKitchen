@@ -1,0 +1,69 @@
+using UnityEngine;
+
+public class PauseGame : MonoBehaviour
+{
+     public GameObject pauseMenu;
+     public bool GamePaused = false;
+     SceneLoader sl; 
+     
+         void Start()
+    {
+        
+    }
+
+
+    void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            Reanudar();
+        }
+
+        else
+        {
+            Pausar();
+        }
+    }
+
+    public void Reanudar()
+    {
+        pauseMenu.SetActive(false);
+        Time.timeScale = 1;
+        GamePaused = false;
+    }
+
+    public void Pausar()
+    {
+         pauseMenu.SetActive(true);
+        Time.timeScale = 0;
+        GamePaused = true;
+    }
+public void Restart()
+    {
+        sl= FindAnyObjectByType<SceneLoader>(); 
+        if(sl != null)
+        {
+            Reanudar(); 
+            sl.CargarEscena("GameS"); 
+        }
+        else
+        {
+            Debug.Log("NO ENCUENTRA SCENE LOADER"); 
+        }
+    }
+
+    public void Home()
+    {
+        sl= FindAnyObjectByType<SceneLoader>(); 
+        if(sl != null)
+        {
+            Reanudar(); 
+            sl.CargarEscena("MainMenu"); 
+        }
+        else
+        {
+            Debug.Log("NO ENCUENTRA SCENE LOADER"); 
+        }
+    }
+
+}
