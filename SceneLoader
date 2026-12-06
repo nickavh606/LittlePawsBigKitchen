@@ -1,0 +1,54 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class SceneLoader : MonoBehaviour
+{
+
+     string scene;
+     SceneLoader instance;
+
+    void Awake()
+    {
+    if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }    
+
+        instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+    void Start()
+    {
+     // CargarEscena("Game");   
+    }
+    public void CargarEscena(string name)
+    {
+        scene = name;
+       
+        StartCoroutine (Load());
+        
+    }
+
+    IEnumerator Load()
+    {
+        SceneManager.LoadScene("LoadScene");
+       yield return new WaitForSeconds (2f); 
+        AsyncOperation operation = SceneManager.LoadSceneAsync(scene);
+        operation.allowSceneActivation = false; //no activar la escena Aunn
+        
+        while (!operation.isDone)
+        {
+            Debug.Log(operation.progress); 
+
+            if (operation.progress >= 0.9f)
+            {
+                yield return new WaitForSeconds (0.5f); //pausar aunque cargue rapido
+                operation.allowSceneActivation = true;
+            }
+
+            yield return null;
+        }
+    }
+}
