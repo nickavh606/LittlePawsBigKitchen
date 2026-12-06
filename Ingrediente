@@ -1,0 +1,213 @@
+using UnityEngine;
+
+public class Ingrediente : MonoBehaviour
+{
+    public string nombre; 
+    public Transform spawnPos; 
+   // public Mesh mallaIng;         
+    public Material materialIng;  
+
+    public GameObject[] objetosIng; 
+    
+    public ingredienteStruct structIng; 
+    
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    void Start()
+    {
+  /*      foreach(GameObject i in objetosIng)
+    {
+      i.SetActive(false); // empezan todos desactivados 
+    }*/
+    }
+
+    // Update is called once per frame
+    void Update()
+    {
+        
+    }
+    public void Disable()
+    {
+      GetComponent<BoxCollider>().enabled= false; 
+      gameObject.SetActive(false); 
+    }
+
+public void cambioMesh(string nombre)
+  {
+
+    //sandwich, toast, ensalada, pizza, Pastel
+
+    switch (nombre)
+    {
+      case "jamon": 
+      objetosIng[0].SetActive(true); 
+      objetosIng[1].SetActive(false);
+    /*  objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);*/
+      break;  
+       case "pan 1": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(true);
+     /* objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);*/
+      break; 
+       case "pan 2": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+     /* objetosIng[2].SetActive(true);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);*/
+      break; 
+   /*   case "huevo": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(true);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);
+      break;
+      case "aguacate": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(true);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);
+      break;
+      case "lechuga": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(true);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);
+      break;
+      case "manzana": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(true);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);
+      break;
+      case "nueces": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(true);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);
+      break;
+      case "harina": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(true);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);
+      break;
+      case "queso": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(true);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(false);
+      break;
+      case "pepperoni": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(true);
+      objetosIng[11].SetActive(false);
+      break;
+      case "leche": 
+      objetosIng[0].SetActive(false); 
+      objetosIng[1].SetActive(false);
+      objetosIng[2].SetActive(false);
+      objetosIng[3].SetActive(false);
+      objetosIng[4].SetActive(false);
+      objetosIng[5].SetActive(false);
+      objetosIng[6].SetActive(false);
+      objetosIng[7].SetActive(false);
+      objetosIng[8].SetActive(false);
+      objetosIng[9].SetActive(false);
+      objetosIng[10].SetActive(false);
+      objetosIng[11].SetActive(true);
+      break;
+*/
+    }
+  }
+   
+}
