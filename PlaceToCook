@@ -1,0 +1,22 @@
+using TMPro;
+using Unity.VisualScripting;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class PlaceToCoolImg : MonoBehaviour
+{
+
+    
+     public Image platilloIMG; 
+    public TextMeshProUGUI platilloName; 
+
+    public string nombre; 
+   
+    public void SetDishImgage(Sprite sprite, string name)
+    {
+        platilloIMG.sprite= sprite; 
+        platilloName.text = name; 
+        
+    }
+    
+}
