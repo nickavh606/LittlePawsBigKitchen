@@ -1,0 +1,204 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine;
+using System;
+
+[Serializable]
+public struct ingredienteStruct
+{
+    public string nombre;
+    public Sprite iconoIng;
+    public Transform spawnPos;
+    //public Mesh mallaIng;
+    public Material materialIng;
+}
+
+public class GameManager : MonoBehaviour
+{
+    const int SANDWICH = 0;
+    const int TOAST = 1;
+    const int ENSALADA = 2;
+    const int PIZZA = 3;
+    const int PASTEL = 4;
+
+    public static GameManager Instance { get; private set; }
+
+    public Ingrediente ingredienteIntance;
+    public List<ingredienteStruct> recetaSandwich = new List<ingredienteStruct>();
+    public List<ingredienteStruct> recetaToast = new List<ingredienteStruct>();
+    public List<ingredienteStruct> recetaEnsalada = new List<ingredienteStruct>();
+    public List<ingredienteStruct> recetaPizza = new List<ingredienteStruct>();
+    public List<ingredienteStruct> recetaPastel = new List<ingredienteStruct>();
+
+    public HUD hud;
+
+    private int vidas = 3;
+    private bool[] checksActivos = new bool[3];
+    private bool accionIniciada = false;
+    List<ingredienteStruct> listRecetaActual = new List<ingredienteStruct>();
+    private int recetaActual = SANDWICH;
+    public List<Ingrediente> ingsRecloectados = new List<Ingrediente>();
+
+    public AudioSource musicSource;
+
+    private Platillo platilloRef;
+
+    private void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Debug.Log("Mas de un GameManager en escena.");
+        }
+
+        recetaActual = PlayerPrefs.GetInt("RecetaSeleccionada", SANDWICH);
+    }
+
+    private void Start()
+    {
+        if (hud != null)
+        {
+            //hud.ConfigurarSpriteReceta(recetaActual);
+        }
+
+        platilloRef = GetComponent<Platillo>();
+        spawnReceta(recetaActual);
+    }
+
+    public void crearPlatillos()
+    {
+        Platillo sandwich = new Platillo();
+        sandwich.nombre = "Sandwich";
+    }
+
+    public void PerderVida()
+    {
+        vidas -= 1;
+        Debug.Log("adiosvida");
+
+        if (vidas == 0)
+        {
+            SceneManager.LoadScene(0);
+        }
+
+        hud.DesactivarVida(vidas);
+    }
+
+    public void IngCollectedClase(Ingrediente ing)
+    {
+        ingsRecloectados.Add(ing);
+        Debug.Log("ing " + ing.nombre + "listo");
+        hud.checkIngrediente(ing.nombre);
+    }
+
+    public void PresionarBotonCocinar()
+    {
+        if (ingsRecloectados.Count < 3)
+        {
+            Debug.Log("faltan ingredientes");
+            return;
+        }
+
+        if (!accionIniciada)
+        {
+            if (EvaluarReceta())
+            {
+                accionIniciada = true;
+                SelectorNivel.DesbloquearSiguienteNivel(recetaActual);
+                if (hud != null && platilloRef != null && platilloRef.spritePlatillo != null)
+                {
+                    hud.imagenFinal = platilloRef.spritePlatillo;
+                }
+                hud.IniciarSecuenciaFinal();
+            }
+        }
+    }
+
+    bool EvaluarReceta()
+    {
+        /* if (ingsRecloectados.Count != listRecetaActual.Count)
+        {
+            Debug.Log(" el numero de ingredientes no coincide " + ingsRecloectados.Count + "-" + listRecetaActual.Count);
+            return false;
+        }*/
+
+        List<ingredienteStruct> compareList = new List<ingredienteStruct>(listRecetaActual);
+
+        foreach (Ingrediente i in ingsRecloectados)
+        {
+            if (compareList.Contains(i.structIng))
+            {
+                Debug.Log(i.nombre + " correcto");
+                compareList.Remove(i.structIng);
+            }
+            /*else
+            {
+                Debug.Log("ingredienteStruct incorrectos");
+                return false;
+            }*/
+        }
+
+        Debug.Log("receta correcta");
+        return true;
+    }
+
+    void spawnReceta(int indexReceta)
+    {
+        Debug.Log("receta" + indexReceta);
+        platilloRef.setPlatillo(indexReceta);
+        switch (indexReceta)
+        {
+            case 0:
+                listRecetaActual = recetaSandwich;
+                break;
+            case 1:
+                listRecetaActual = recetaToast;
+                break;
+            case 2:
+                listRecetaActual = recetaEnsalada;
+                break;
+            case 3:
+                listRecetaActual = recetaPizza;
+                break;
+            case 4:
+                listRecetaActual = recetaPastel;
+                break;
+        }
+
+        foreach (ingredienteStruct i in listRecetaActual)
+        {
+            Ingrediente newing = Instantiate(ingredienteIntance, i.spawnPos.position, Quaternion.identity);
+            newing.nombre = i.nombre;
+            newing.structIng = i;
+
+            /* if (i.mallaIng != null)
+            {
+                MeshFilter mf = newing.GetComponentInChildren<MeshFilter>();
+                if (mf != null) mf.mesh = i.mallaIng;
+            }*/
+
+            newing.cambioMesh(i.nombre);
+
+            if (i.materialIng != null)
+            {
+                MeshRenderer mr = newing.GetComponentInChildren<MeshRenderer>();
+                if (mr != null) mr.material = i.materialIng;
+            }
+
+            hud.CrearCheck(i.nombre, i.iconoIng);
+            Debug.Log("spawn de " + newing.nombre);
+        }
+
+        hud.CrearPlatillo(platilloRef.nombre, platilloRef.spriteZone);
+        hud.puntoAnimacionEscena = platilloRef.rendererHumo;
+        if (platilloRef.spritePlatillo != null)
+        {
+            hud.imagenFinal = platilloRef.spritePlatillo;
+        }
+    }
+}
